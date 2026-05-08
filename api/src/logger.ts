@@ -1,0 +1,10 @@
+import pino from "pino";
+
+export const logger = pino({
+  level: process.env.LOG_LEVEL ?? "info",
+  base: { service: "hidden-deals-api" },
+  transport:
+    process.env.NODE_ENV === "production"
+      ? undefined
+      : { target: "pino/file", options: { destination: 1 } },
+});

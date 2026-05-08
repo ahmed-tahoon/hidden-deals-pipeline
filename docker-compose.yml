@@ -1,0 +1,42 @@
+services:
+  scraper:
+    build:
+      context: ./scraper
+    image: hidden-deals-scraper:latest
+    container_name: hidden-deals-scraper
+    environment:
+      SCRAPER_OUTPUT: /data/listings.json
+      SCRAPER_MAX_PAGES: ${SCRAPER_MAX_PAGES:-5}
+      SCRAPER_DELAY: ${SCRAPER_DELAY:-1.0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - listings_data:/data
+    restart: "no"
+
+  api:
+    build:
+      context: ./api
+    image: hidden-deals-api:latest
+    container_name: hidden-deals-api
+    environment:
+      PORT: 4000
+      LISTINGS_PATH: /data/listings.json
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      - listings_data:/data:ro
+    depends_on:
+      scraper:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:4000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  listings_data:
